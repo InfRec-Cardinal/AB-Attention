@@ -2,24 +2,51 @@ const samples = {
   magpie: {
     prompt: 'A magpie takes off with a twig in its beak, in anime style.',
     psnr: { 'ab-attention': '30.51', 'dfs-attn': '26.64', svg2: '27.53' },
+    delta: '+2.98 dB',
   },
   motorcycle: {
     prompt: 'Kamen Rider was speeding down the road on his motorcycle.',
     psnr: { 'ab-attention': '30.37', 'dfs-attn': '26.75', svg2: '26.53' },
+    delta: '+3.62 dB',
   },
   mushrooms: {
     prompt: 'Behind the rubber tree, a cluster of wild mushrooms is sprouting quietly. Taken with a time-lapse shot, the process of mushrooms emerging from the soil and gradually unfolding their umbrella-shaped caps is captured.',
     psnr: { 'ab-attention': '31.71', 'dfs-attn': '27.97', svg2: '27.79' },
+    delta: '+3.74 dB',
   },
 };
 
-// Keep the long project page easy to navigate, as in the original template.
+// Back-to-top visibility
 const backToTop = document.querySelector('.back-to-top');
 new IntersectionObserver(([entry]) => {
   backToTop.hidden = entry.isIntersecting;
 }).observe(document.querySelector('.hero'));
 
-// The hero gallery plays only while visible. Reduced-motion users start paused.
+// Active section highlight in sticky top nav
+const navLinks = [...document.querySelectorAll('.header-nav a')];
+const sections = navLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+const navObserver = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) {
+      navLinks.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === `#${entry.target.id}`));
+    }
+  }
+}, { rootMargin: '-35% 0px -55% 0px' });
+sections.forEach(sec => navObserver.observe(sec));
+
+// Method overview figure lightbox
+const lightbox = document.querySelector('#figure-lightbox');
+const zoomTrigger = document.querySelector('#overview-zoom');
+const lightboxClose = document.querySelector('#lightbox-close');
+if (lightbox && zoomTrigger) {
+  zoomTrigger.addEventListener('click', () => lightbox.showModal());
+  lightboxClose?.addEventListener('click', () => lightbox.close());
+  lightbox.addEventListener('click', event => {
+    if (event.target === lightbox) lightbox.close();
+  });
+}
+
+// Hero gallery plays only while visible; reduced-motion users start paused.
 const gallery = [...document.querySelectorAll('.gallery-video')];
 const galleryToggle = document.querySelector('#gallery-toggle');
 let galleryEnabled = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -56,7 +83,7 @@ galleryToggle.addEventListener('click', () => {
   }
 });
 
-// One transport controls the four paired videos.
+// Synchronized 4-way comparison player
 const figures = [...document.querySelectorAll('.comparison-grid figure')];
 const videos = figures.map(figure => figure.querySelector('video'));
 const master = videos[0];
@@ -121,8 +148,8 @@ async function playComparison() {
 function updateTimeline() {
   if (!Number.isFinite(master.duration)) return;
   seek.value = String(100 * master.currentTime / master.duration);
-  const timestamp = value => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, '0')}`;
-  timeLabel.textContent = `${timestamp(master.currentTime)} / ${timestamp(master.duration)}`;
+  const fmt = v => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
+  timeLabel.textContent = `${fmt(master.currentTime)} / ${fmt(master.duration)}`;
 }
 
 for (const video of videos) {
@@ -167,7 +194,14 @@ for (const button of document.querySelectorAll('[data-sample]')) {
       video.poster = `static/images/${name}-${method}.webp`;
       video.querySelector('source').src = `static/videos/${name}-${method}.mp4`;
       video.load();
-      figure.querySelector('.video-metric').textContent = method === 'dense' ? 'Full attention' : `PSNR ${sample.psnr[method]} dB`;
+      const metric = figure.querySelector('.video-metric');
+      if (method === 'dense') {
+        metric.textContent = 'Full attention';
+      } else if (method === 'ab-attention') {
+        metric.innerHTML = `PSNR ${sample.psnr[method]} dB <span class="delta-badge">${sample.delta}</span>`;
+      } else {
+        metric.textContent = `PSNR ${sample.psnr[method]} dB`;
+      }
     }
     seek.value = '0';
     timeLabel.textContent = '0:00 / 0:03';
@@ -183,6 +217,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+// BibTeX copy with visual button feedback
 const copyButton = document.querySelector('#copy-bibtex');
 copyButton.hidden = false;
 copyButton.addEventListener('click', async () => {
@@ -190,7 +225,9 @@ copyButton.addEventListener('click', async () => {
   const status = document.querySelector('#copy-status');
   try {
     await navigator.clipboard.writeText(citation.textContent);
-    status.textContent = 'Citation copied.';
+    copyButton.textContent = 'Copied ✓';
+    status.textContent = 'BibTeX citation copied to clipboard.';
+    setTimeout(() => { copyButton.textContent = 'Copy BibTeX'; }, 2000);
   } catch {
     const range = document.createRange();
     range.selectNodeContents(citation);
