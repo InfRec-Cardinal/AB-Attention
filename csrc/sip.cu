@@ -1,16 +1,5 @@
 // Sampling with Inclusion-Probability Weighting (SIP): paper Section 3.2.
-//
-// Kernel map:
-//   1. normalize the per-row masses in shared memory;
-//   2. mark certainty (pi == 1) blocks until the residual budget is stable;
-//   3. scan once, storing a prefix every four masses;
-//   4. locate each draw by bucket search and a walk of at most four masses;
-//   5. write sampled KV4 ids and log2(1/pi) weights in the same order.
-//
-// `sip_kernel` is deliberately a single-block-per-row implementation: the
-// shared prefix state makes the without-replacement draw deterministic for a
-// given row offset. `sip_cuda` below is only validation, scratch sizing, and
-// launch setup.
+// Single-block-per-row without-replacement draw via certainty peeling + 4-item bucket prefix scan.
 #include <torch/extension.h>
 #include <ATen/cuda/CUDAContext.h>
 #include <c10/cuda/CUDAGuard.h>

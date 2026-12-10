@@ -15,17 +15,15 @@ def _exact(q, k, v, *, return_lse=False):
     import flashinfer
 
     batch, heads, tokens, dim = q.shape
-    output = flashinfer.single_prefill_with_kv_cache(
-        q.flatten(0, 1).transpose(0, 1).contiguous(),
-        k.flatten(0, 1).transpose(0, 1).contiguous(),
-        v.flatten(0, 1).transpose(0, 1).contiguous(),
+    result = flashinfer.single_prefill_with_kv_cache(
+        *(t.flatten(0, 1).transpose(0, 1).contiguous() for t in (q, k, v)),
         causal=False, backend="fa3", return_lse=return_lse,
     )
-    if return_lse:
-        output, lse = output
-        return (output.transpose(0, 1).reshape(batch, heads, tokens, dim),
-                lse.transpose(0, 1).reshape(batch, heads, tokens))
-    return output.transpose(0, 1).reshape(batch, heads, tokens, dim)
+    output, lse = result if return_lse else (result, None)
+    output = output.transpose(0, 1).reshape(batch, heads, tokens, dim)
+    if not return_lse:
+        return output
+    return output, lse.transpose(0, 1).reshape(batch, heads, tokens)
 
 
 def _merge(video_state, text_state):

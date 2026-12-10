@@ -10,9 +10,15 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE", "csrc/flashinfer/LICENSE"]
+classifiers = [
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = ["torch>=2.6", "flashinfer-python==0.6.12"]
 
 [project.urls]
+Homepage = "https://infrec-cardinal.github.io/AB-Attention/"
 Repository = "https://github.com/InfRec-Cardinal/AB-Attention"
 Issues = "https://github.com/InfRec-Cardinal/AB-Attention/issues"
 Paper = "https://arxiv.org/abs/2610.39663"

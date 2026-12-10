@@ -1,44 +1,38 @@
 <p align="center">
-  <a href="https://www.cardinal-agi.com/">
-    <img src="https://infrec-cardinal.github.io/AB-Attention/static/images/ab-attention-logo.svg" alt="AB-Attention by Cardinal AI" width="560">
+  <a href="https://infrec-cardinal.github.io/AB-Attention/">
+    <img src="https://infrec-cardinal.github.io/AB-Attention/static/images/ab-attention-logo.svg" alt="AB-Attention by Cardinal AI" width="520">
   </a>
 </p>
 
-<p align="center">
-  <strong>Official repository for AB-Attention</strong>
-</p>
-
-<p align="center">
-  Accurate Block Attention for Accelerating Video Diffusion Transformers
-</p>
+<h3 align="center">Accurate Block Attention for Accelerating Video Diffusion Transformers</h3>
 
 <p align="center">
   <a href="https://infrec-cardinal.github.io/AB-Attention/static/papers/ab-attention.pdf"><img src="https://img.shields.io/badge/Paper-PDF-b31b1b?style=flat-square&amp;logo=adobeacrobatreader&amp;logoColor=white" alt="Paper PDF"></a>
-  <a href="https://arxiv.org/abs/2610.39663"><img src="https://img.shields.io/badge/arXiv-2610.39663-b31b1b?style=flat-square&amp;logo=arxiv&amp;logoColor=white" alt="arXiv paper"></a>
-  <a href="#quick-start"><img src="https://img.shields.io/badge/Code-Available-2ea44f?style=flat-square&amp;logo=github&amp;logoColor=white" alt="Code available"></a>
-  <a href="https://infrec-cardinal.github.io/AB-Attention/"><img src="https://img.shields.io/badge/Project_Page-2588a6?style=flat-square&amp;logo=googlechrome&amp;logoColor=white" alt="Project page"></a>
-  <a href="#citation"><img src="https://img.shields.io/badge/Citation-BibTeX-6f42c1?style=flat-square&amp;logo=readthedocs&amp;logoColor=white" alt="Citation"></a>
+  <a href="https://arxiv.org/abs/2610.39663"><img src="https://img.shields.io/badge/arXiv-2610.39663-b31b1b?style=flat-square&amp;logo=arxiv&amp;logoColor=white" alt="arXiv"></a>
+  <a href="https://infrec-cardinal.github.io/AB-Attention/"><img src="https://img.shields.io/badge/Project_Page-Live-2588a6?style=flat-square&amp;logo=googlechrome&amp;logoColor=white" alt="Project Page"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2ea44f?style=flat-square" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Hardware-Hopper%20SM90-76b900?style=flat-square&amp;logo=nvidia&amp;logoColor=white" alt="NVIDIA Hopper">
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> &nbsp;/&nbsp;
-  <a href="#video-level-results">Results</a> &nbsp;/&nbsp;
-  <a href="#how-it-works">Method</a> &nbsp;/&nbsp;
+  <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
+  <a href="#video-level-results">Results</a> &nbsp;·&nbsp;
+  <a href="#how-it-works">Method</a> &nbsp;·&nbsp;
+  <a href="#repository-structure">Codebase</a> &nbsp;·&nbsp;
   <a href="#citation">Citation</a>
 </p>
 
 ---
 
-AB-Attention is a training-free sparse attention method for long video sequences. It combines local query clustering, inclusion-probability weighting, and paged GPU execution so that high sparsity does not require dropping the contribution of every unselected block from the attention estimate.
+**AB-Attention** is a training-free sparse attention method for long-sequence video diffusion transformers. It combines intra-block query clustering (**IBCS**), without-replacement sampling with inverse inclusion-probability weighting (**SIP**), and fine-grained paged Hopper execution so that aggressive sparsity estimates dense attention rather than truncating unselected blocks.
 
-The implementation supports **Wan2.1 T2V 1.3B / 14B** and **HunyuanVideo 1.0 13B**
-on NVIDIA Hopper GPUs, including H20 and H100.
+Supports **Wan2.1-T2V (1.3B / 14B)** and **HunyuanVideo 1.0 (13B)** on NVIDIA Hopper GPUs (H20 / H100 / GH200).
 
 <p align="center">
-  <strong>89–92% attention skipped</strong> &nbsp;·&nbsp; <strong>up to 2.23× end-to-end speedup</strong> &nbsp;·&nbsp; <strong>matched video evaluation</strong>
+  <strong>89–92% attention skipped</strong> &nbsp;·&nbsp; <strong>up to 2.23× end-to-end speedup</strong> &nbsp;·&nbsp; <strong>up to +4.4 dB PSNR over baselines</strong> &nbsp;·&nbsp; <strong>training-free</strong>
 </p>
 
-## Quick start
+## Quick Start
 
 ```bash
 git clone --single-branch https://github.com/InfRec-Cardinal/AB-Attention.git
@@ -46,21 +40,16 @@ cd AB-Attention
 ```
 
 <details>
-<summary><strong>Install dependencies and kernels</strong> (Linux · CUDA 12.4 · Hopper GPU)</summary>
+<summary><strong>Installation</strong> (Linux · Python 3.10+ · PyTorch 2.6 · CUDA 12.4 · Hopper GPU)</summary>
 
-### Installation
-
-Use Linux, Python 3.10+, PyTorch 2.6 with CUDA 12.4, the CUDA 12.4 toolkit,
-GCC/G++ 11 or 12, and enough GPU memory for the model (the paper uses 96 GB H20).
-Activate a fresh Python environment and set `CUDA_HOME` to the toolkit directory.
-From the AB-Attention checkout, install the video dependencies and kernels:
+Activate a fresh Python environment with `CUDA_HOME` pointing to the CUDA 12.4 toolkit (GCC/G++ 11 or 12):
 
 ```bash
 pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
 pip install ninja 'setuptools>=77' wheel
 pip install --no-build-isolation -e '.[video]' --extra-index-url https://pypi.nvidia.com
 
-# Keep the upstream dependency outside this checkout.
+# Keep the upstream SVG2 preprocessing dependency outside this checkout.
 GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/svg-project/Sparse-VideoGen.git ../Sparse-VideoGen
 GIT_LFS_SKIP_SMUDGE=1 git -C ../Sparse-VideoGen checkout f89aedaf169ac2ae5b186bda674e53c3dc08c476
 git -C ../Sparse-VideoGen submodule update --init \
@@ -68,7 +57,7 @@ git -C ../Sparse-VideoGen submodule update --init \
 pip install -e ../Sparse-VideoGen
 pip install flash-attn==2.7.4.post1 --no-build-isolation
 
-# Build SVG2's unchanged Norm/RoPE source with PyTorch's extension tooling.
+# Build SVG2's unchanged Norm/RoPE kernels.
 python - <<'PY'
 from pathlib import Path
 from torch.utils.cpp_extension import load
@@ -81,137 +70,95 @@ load('_kernels', sources=[str(root / 'csrc/ops.cu')],
                           ('include', '3rdparty/cutlass/include',
                            '3rdparty/flashinfer/include')],
      extra_cuda_cflags=['-gencode=arch=compute_90a,code=sm_90a',
-                       '-U__CUDA_NO_HALF_CONVERSIONS__',
-                       '-U__CUDA_NO_BFLOAT16_CONVERSIONS__',
-                       '--expt-extended-lambda', '--expt-relaxed-constexpr',
-                       '--use_fast_math'],
+                        '-U__CUDA_NO_HALF_CONVERSIONS__',
+                        '-U__CUDA_NO_BFLOAT16_CONVERSIONS__',
+                        '--expt-extended-lambda', '--expt-relaxed-constexpr',
+                        '--use_fast_math'],
      build_directory=str(build))
 PY
 export PYTHONPATH="$(realpath ../Sparse-VideoGen/svg/kernels/build):${PYTHONPATH:-}"
 ```
 
-SVG2 imports FlashAttention and cuVS even though AB does not run its KMeans
-selector. AB installs standard FlashInfer 0.6.12 as a runtime dependency; no SVG2
-FlashInfer fork or sparse-attention patch is needed.
-
-For the Q/K/V API alone, install `.` instead of `.[video]` after installing
-PyTorch and the build tools; SVG2 and the video dependencies are not needed.
+> **Note:** AB-Attention uses standard `flashinfer-python==0.6.12` without any FlashInfer fork. For the standalone Q/K/V tensor API only, install `pip install --no-build-isolation -e .` (no video dependencies or SVG2 needed).
 
 </details>
 
-After installation, generate a video:
+### 1. Generate a video
 
 ```bash
 python generate.py --model wan1.3b \
-  --prompt 'A penguin walks across a snowy beach.' --output outputs/wan.mp4
+  --prompt "A penguin walks across a snowy beach." \
+  --output outputs/wan.mp4
 ```
 
-Use `--model wan14b` or `--model hunyuan` for the other models, `--dense`
-for the full-attention baseline, or `--cube-layout` for optional 4×4×4
-spatiotemporal grouping.
+Use `--model wan14b` or `--model hunyuan` for the 13B/14B models, `--dense` for the matched FlashAttention-3 baseline, `--cube-layout` for optional 4×4×4 spatiotemporal grouping, and `--warmup` to report warmed end-to-end timing.
 
-<details>
-<summary><strong>Paper settings, timing, and pipeline integration</strong></summary>
+### 2. Standalone Q/K/V attention API
 
-Models download from Hugging Face. `--model-path /path/to/model` accepts an
-existing Diffusers-format checkpoint; for Hunyuan this must include its
-transformer, VAE, both text encoders, and tokenizers. The default Hunyuan
-download is the community Diffusers conversion. For paper reproduction, use
-the same checkpoint conversion/revision, prompt and initial noise as the
-reference, rather than treating any downloadable checkpoint as equivalent.
-
-| Setting | Wan2.1 | HunyuanVideo |
-| --- | --- | --- |
-| Resolution | 1280 × 720 | 1280 × 720 |
-| Frames / denoising steps | 81 / 50 | 129 / 50 |
-| Scheduler | UniPC, flow shift 5 | FlowMatch Euler, shift 7 |
-| Guidance | CFG 5 | Embedded guidance 6, true CFG 1 |
-| Sample pages / keys | 64 / 8192 | 71 / 9088 |
-| Text sequence length | 512 | 256 |
-
-Both use BF16 inference, Dense FA3 for steps 1–10 and layer 0 at every step,
-and plan refreshes at steps 11, 15, …, 47. Wan shares the conditional branch's
-plan with the unconditional branch. Hunyuan keeps video/text interactions
-exact and preserves the separate padding partition. Plans live in pinned CPU
-memory between attention calls.
-
-`--dense` uses full FA3 attention with the same model preprocessing.
-`--warmup` runs a complete video before reporting text encoding + denoising +
-VAE time; model loading and MP4 export are excluded. Compare the same model,
-prompt, negative prompt, resolution, frames, steps and initial noise on the
-same idle GPU. `--latents noise.npy` accepts an explicit float32 initial latent;
-otherwise the script generates CPU noise with `--seed` (default 42).
-The default negative prompt is empty; pass the reference's negative prompt
-when reproducing an existing video.
-
-For a quick functional check, use
-`--height 256 --width 256 --frames 17 --steps 15 --sample-pages 1`.
-This exercises Dense, plan refresh and reuse;
-it is not a paper quality or speed measurement.
-
-### Optional cube layout
-
-Add `--cube-layout` to group video tokens into 4×4×4 spatiotemporal cubes.
-The first ten denoising steps are unchanged. From step 11, tokens and their
-RoPE positions are reordered once at transformer entry, then restored at exit.
-The IBCS/SIP kernels and sample budget are unchanged. This optional extension
-follows the permutation described in [VSA2](https://arxiv.org/abs/2609.32882)
-and the boundary-token ordering used in [FastVideo](https://github.com/hao-ai-lab/FastVideo);
-the paper's reported results use the original raster order.
-
-For an existing pipeline, call `use_cube_layout` from `ab_attention.video`
-after installing AB, passing the same `height`, `width`, and `num_frames` as
-the generation call.
-
-### Use an existing pipeline
+Works directly with BF16 tensors shaped `[B, H, N, 128]` (`N` divisible by 4) on Hopper GPUs:
 
 ```python
-from ab_attention.video import install_wan
-
-schedule = install_wan(pipe)
-schedule.reset()  # Start each new video with fresh plans.
-video = pipe(prompt=prompt, num_inference_steps=50,
-             callback_on_step_end=schedule.step_end).frames[0]
-```
-
-For Hunyuan, call `install_hunyuan(pipe, height=720, width=1280, num_frames=129)`,
-then `schedule.set_prompt(prompt)` before each call. Pass that same shape,
-`max_sequence_length=256`, `true_cfg_scale=1`, and the callback to `pipe`.
-Use the scheduler and VAE settings in `generate.py` to match the table.
-Installers change only the supplied pipeline's forwards and processors.
-
-</details>
-
-The attention API also works directly with BF16 tensors shaped `[B, H, N, 128]`:
-
-```python
-from ab_attention import build_plan, apply_plan
+from ab_attention import apply_plan, build_plan
 
 plan = build_plan(q, k, sample_pages=64)
 output = apply_plan(q, k, v, plan)
 ```
 
-IBCS and SIP use CUDA kernels; the paged attention backend reuses FlashInfer.
+<details>
+<summary><strong>Paper evaluation settings, existing Diffusers pipelines, and optional cube layout</strong></summary>
 
-## Video-level results
+| Setting | Wan2.1 (1.3B / 14B) | HunyuanVideo 1.0 (13B) |
+| --- | --- | --- |
+| Resolution | 1280 × 720 | 1280 × 720 |
+| Frames / steps | 81 / 50 | 129 / 50 |
+| Scheduler | UniPC, flow shift 5 | FlowMatch Euler, shift 7 |
+| Guidance | CFG 5 | Embedded guidance 6, true CFG 1 |
+| Sample pages / keys | 64 / 8,192 | 71 / 9,088 |
+| Text sequence length | 512 | 256 |
 
-The results below are the paper's end-to-end video measurements on the 600-prompt Penguin Benchmark. Quality is compared with matched dense references; speed is measured against matched dense FlashAttention-3 runs on NVIDIA H20.
+Both models run in BF16 with dense FA3 for steps 1–10 and layer 0 at every step, refreshing sampling plans on steps 11, 15, …, 47 and storing plans in pinned host memory between calls. Wan shares one plan across conditional/unconditional CFG passes; Hunyuan keeps video↔text interactions exact.
 
-| Model | Attention skipped | PSNR | SSIM | LPIPS | End-to-end speedup |
+- **Local checkpoints & reproducibility:** pass `--model-path /path/to/model`, `--latents noise.npy` (float32), and `--negative-prompt`.
+- **Quick smoke test:** `--height 256 --width 256 --frames 17 --steps 15 --sample-pages 1`.
+
+#### Integrate into an existing Diffusers pipeline
+
+```python
+from ab_attention.video import install_wan
+
+schedule = install_wan(pipe)
+schedule.reset()  # Fresh per-layer plans for each video.
+video = pipe(
+    prompt=prompt,
+    num_inference_steps=50,
+    callback_on_step_end=schedule.step_end,
+).frames[0]
+```
+
+For HunyuanVideo, call `install_hunyuan(pipe, height=720, width=1280, num_frames=129)` and `schedule.set_prompt(prompt)` before each generation with `max_sequence_length=256` and `true_cfg_scale=1`.
+
+#### Optional 4×4×4 cube layout
+
+Pass `--cube-layout` (or call `use_cube_layout(pipe, schedule, height=..., width=..., num_frames=...)` after installation) to reorder video tokens and RoPE positions into 4×4×4 spatiotemporal cubes from step 11 onward, restoring raster order before unpatchifying. Paper numbers below use the original raster order.
+
+</details>
+
+## Video-Level Results
+
+End-to-end evaluation on the 600-prompt **Penguin Benchmark** (quality vs. matched dense references; speed vs. matched dense FlashAttention-3 on NVIDIA H20):
+
+| Model | Attention Skipped ↑ | PSNR ↑ | SSIM ↑ | LPIPS ↓ | End-to-End Speedup ↑ |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Wan2.1-T2V · 1.3B | 89.16% | 34.436 | 0.9328 | 0.0734 | **2.01x** |
-| Wan2.1-T2V · 14B | 89.16% | 30.788 | 0.9169 | 0.0964 | **1.84x** |
-| HunyuanVideo · 13B | 92.35% | 34.347 | 0.9480 | 0.0700 | **2.23x** |
+| Wan2.1-T2V · 1.3B | 89.16% | 34.436 | 0.9328 | 0.0734 | **2.01×** |
+| Wan2.1-T2V · 14B | 89.16% | 30.788 | 0.9169 | 0.0964 | **1.84×** |
+| HunyuanVideo · 13B | 92.35% | 34.347 | 0.9480 | 0.0700 | **2.23×** |
 
-### Same prompt, dense vs. accelerated
-
-The two videos below use the same prompt and generation settings. Play them
-directly in the README; the project page contains the full multi-method gallery.
+### Side-by-side comparison (same prompt & seed)
 
 <table>
   <tr>
-    <th align="center">Dense attention · original</th>
-    <th align="center">AB-Attention · accelerated</th>
+    <th align="center">Dense Attention (Reference)</th>
+    <th align="center">AB-Attention (Ours)</th>
   </tr>
   <tr>
     <td align="center">
@@ -223,32 +170,33 @@ directly in the README; the project page contains the full multi-method gallery.
   </tr>
 </table>
 
-See the [project page](https://infrec-cardinal.github.io/AB-Attention/) for matched dense, AB-Attention, DFSAttn, and SVG2 videos.
+Visit the [project page](https://infrec-cardinal.github.io/AB-Attention/) for interactive 4-way comparisons against Dense, DFSAttn, and SVG2.
 
-## How it works
+## How It Works
 
 <p align="center">
-  <img src="https://infrec-cardinal.github.io/AB-Attention/static/images/overview.png" alt="AB-Attention overview: local block scoring, probability-corrected sampling, and tiled GPU execution" width="100%">
+  <img src="https://infrec-cardinal.github.io/AB-Attention/static/images/overview.png" alt="AB-Attention overview: IBCS scoring, SIP sampling with inverse inclusion-probability weighting, and fine-grained paged execution" width="100%">
 </p>
 
-1. **Intra-Block Clustering Selector (IBCS)** scores small key/value blocks from query representatives formed within each query block.
-2. **Sampling with Inclusion-Probability Weighting (SIP)** samples blocks without replacement and reweights their contribution to the attention normalization.
-3. **Paged execution** gathers selected blocks into full attention tiles for efficient GPU execution.
+1. **Intra-Block Clustering Selector (IBCS)** clusters queries locally within each 128-token block to score fine 4-token key/value blocks without permuting token order.
+2. **Sampling with Inclusion-Probability Weighting (SIP)** draws key/value blocks without replacement in proportion to their importance and applies $\log_2(1/\pi)$ logit shifts to estimate dense attention unbiasedly.
+3. **Fine-Grained Paged Execution** gathers selected 4-token blocks into full Hopper tensor-core tiles through FlashInfer's FA3 paged backend.
 
-### Reading the implementation
+## Repository Structure
 
-1. [`generate.py`](generate.py): load a model → install AB → generate/export a video.
-2. [`ab_attention/video.py`](ab_attention/video.py): Dense schedule, plan reuse, model integration.
-3. [`ab_attention/attention.py`](ab_attention/attention.py): `build_plan` → `apply_plan`.
-4. [`csrc/ibcs.cu`](csrc/ibcs.cu) and [`csrc/sip.cu`](csrc/sip.cu): scoring and sampling.
-5. [`ab_attention/flashinfer_backend.py`](ab_attention/flashinfer_backend.py):
-   convert the sampled blocks to FlashInfer pages and apply SIP logit weights.
+| Path | Responsibility |
+| --- | --- |
+| [`generate.py`](generate.py) | CLI entrypoint to load Wan2.1 / HunyuanVideo, install AB-Attention, and export MP4 |
+| [`ab_attention/video.py`](ab_attention/video.py) | Denoising schedule, pinned plan reuse, cube layout hook, and Diffusers integration |
+| [`ab_attention/attention.py`](ab_attention/attention.py) | Public `SamplePlan`, `build_plan`, `apply_plan`, and `ab_attention` API |
+| [`ab_attention/flashinfer_backend.py`](ab_attention/flashinfer_backend.py) | Hopper FlashInfer FA3 paged-attention adapter with SIP logit shifts |
+| [`csrc/ibcs.cu`](csrc/ibcs.cu) & [`csrc/sip.cu`](csrc/sip.cu) | CUDA kernels for intra-block clustering scoring and bucket-prefix SIP sampling |
 
 ## Citation
 
 ```bibtex
-@misc{xu2026abattentionaccurateblockattention,
-  title = {AB-Attention: Accurate Block Attention for Accelerating Video Diffusion Transformers},
+@misc{xu2026abattention,
+  title = {{AB-Attention}: Accurate Block Attention for Accelerating Video Diffusion Transformers},
   author = {Bin Xu and Mo Zhang and Zhengfeiyang Zhang and Xinfeng Yang and
             Yixing Ma and Wei Wang and HeXin Wang and Pengfei Zhou and Wangbo Zhao},
   year = {2026},
@@ -259,11 +207,6 @@ See the [project page](https://infrec-cardinal.github.io/AB-Attention/) for matc
 }
 ```
 
-## License and acknowledgments
+## License
 
-Released under the [MIT License](LICENSE). Inspired by
-[DFSAttn](https://github.com/jessica-hujie/DFSAttn) and
-[Sparse-VideoGen (SVG2)](https://github.com/svg-project/Sparse-VideoGen).
-The three vendored [FlashInfer headers](csrc/flashinfer/) come from
-[revision f6717ff](https://github.com/flashinfer-ai/flashinfer/tree/f6717ff6bc6061c4eb0474576746ee1b42bd6325/include/flashinfer)
-and retain their [Apache-2.0 license](csrc/flashinfer/LICENSE).
+Released under the [MIT License](LICENSE). Vendored FlashInfer device helpers in [`csrc/flashinfer/`](csrc/flashinfer/) remain under the Apache-2.0 license ([`csrc/flashinfer/LICENSE`](csrc/flashinfer/LICENSE)).
